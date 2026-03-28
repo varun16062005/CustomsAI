@@ -1,0 +1,55 @@
+{
+  "sample_documents": [
+    {
+      "id": "SAMPLE-HIGH-RISK",
+      "type": "Commercial Invoice",
+      "risk_level": "HIGH",
+      "text": "COMMERCIAL INVOICE\nInvoice No: INV-2024-SE-4471\nDate: 15-Nov-2024\n\nSHIPPER: Shenzhen Electronics Ltd\n         Building 7, Longhua District\n         Shenzhen, Guangdong 518000\n         TIN: CN-471-XXXXX\n\nCONSIGNEE: Bharat Imports Pvt Ltd\n           42, SEEPZ, Andheri East\n           Mumbai, Maharashtra 400096\n\nDESCRIPTION: Industrial Machinery Parts\nHS CODE: 8471.30\nQUANTITY: 500 Units\nUNIT PRICE: USD 49.00\nTOTAL VALUE: USD 24,500.00\n\nTERMS: FOB Shenzhen\nCURRENCY: USD\n\nSELLER SIGNATURE: [Signed]",
+      "expected_anomalies": [
+        "HS code 8471.30 mismatch with 'Industrial Machinery Parts'",
+        "Unit price $49 is 72% below market benchmark of $175",
+        "Invalid Chinese TIN format CN-471-XXXXX"
+      ],
+      "expected_risk_score": "70-85"
+    },
+    {
+      "id": "SAMPLE-MEDIUM-RISK",
+      "type": "Bill of Lading",
+      "risk_level": "MEDIUM",
+      "text": "BILL OF LADING\nB/L No: MAEU-2024-UE-8821\nDate: 18-Nov-2024\n\nSHIPPER: American Chemical Exports Inc.\n         1200 Harbor Drive, Houston TX 77001\n         EIN: 74-XXXXXXX\n\nCONSIGNEE: Gulf Trading LLC\n           Plot 45, Jebel Ali Free Zone\n           Dubai, UAE\n\nCARGO: Industrial Solvents\nHS CODE: 2901.10\nQUANTITY: 200 Drums\nNET WEIGHT: 4,820 kg\nVALUE: USD 8,200.00\n\nCERTIFICATE OF ORIGIN: NOT PROVIDED",
+      "expected_anomalies": [
+        "Certificate of Origin missing — required for US-UAE FTA",
+        "Weight discrepancy 2.3% vs packing list"
+      ],
+      "expected_risk_score": "30-50"
+    },
+    {
+      "id": "SAMPLE-LOW-RISK",
+      "type": "Packing List",
+      "risk_level": "LOW",
+      "text": "PACKING LIST\nRef: MPG-2024-1142\nDate: 20-Nov-2024\n\nEXPORTER: Mueller Precision GmbH\n          Industriestrasse 44\n          71272 Renningen, Germany\n          VAT: DE-XXXXXXXXX\n\nIMPORTER: Tata Engineering Ltd\n          Bombay House, Mumbai 400001, India\n\nGOODS: Precision Measurement Instruments\nHS CODE: 9031.80\nBOXES: 15\nNET WEIGHT: 45 kg\nGROSS WEIGHT: 62 kg\nDECLARED VALUE: EUR 1,400.00\n\nCOO: EUR.1 Form Present\nALL DOCUMENTS COMPLETE.",
+      "expected_anomalies": ["Minor packaging mark inconsistency — box #12"],
+      "expected_risk_score": "5-20"
+    }
+  ],
+  "api_test_requests": {
+    "chat_examples": [
+      "Is this shipment risky?",
+      "Summarize this invoice",
+      "What anomalies were detected?",
+      "Check HS code compliance for 8471.30",
+      "What documents are missing?",
+      "Estimate carbon footprint for this route",
+      "Suggest fixes for the detected issues"
+    ],
+    "carbon_examples": [
+      {"weight_kg": 5000, "distance_km": 7400, "mode": "ocean"},
+      {"weight_kg": 1000, "distance_km": 7400, "mode": "air"},
+      {"weight_kg": 5000, "distance_km": 7400, "mode": "rail"}
+    ],
+    "compliance_examples": [
+      {"origin_country": "CN", "dest_country": "IN", "hs_code": "8471.30", "value_usd": 24500},
+      {"origin_country": "US", "dest_country": "AE", "hs_code": "2901.10", "value_usd": 8200}
+    ]
+  }
+}

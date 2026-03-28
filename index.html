@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CustomsAI – Intelligent Customs Clearance</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060a0f;
+    --surface: #0d1520;
+    --surface2: #111c2d;
+    --border: #1a2d45;
+    --accent: #00d4ff;
+    --accent2: #0090ff;
+    --accent3: #7c3aed;
+    --green: #00e5a0;
+    --amber: #f59e0b;
+    --red: #ff3d5a;
+    --text: #e8f0fe;
+    --muted: #5b7fa6;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .orb-1 { width: 400px; height: 400px; background: rgba(0,144,255,0.08); top: -100px; right: -50px; }
+  .orb-2 { width: 300px; height: 300px; background: rgba(124,58,237,0.06); bottom: 200px; left: -80px; }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 230px;
+    background: rgba(13,21,32,0.95);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    backdrop-filter: blur(20px);
+  }
+
+  .logo {
+    padding: 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-mark {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+  .logo-text {
+    font-family: var(--font-head);
+    font-size: 18px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -0.5px;
+  }
+  .logo-text span { color: var(--accent); }
+  .logo-sub {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-left: 42px;
+  }
+
+  .nav { flex: 1; padding: 12px 10px; overflow-y: auto; }
+  .nav-section { margin-bottom: 20px; }
+  .nav-section-label {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 0 10px 8px;
+    font-weight: 500;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-weight: 400;
+    transition: all 0.15s;
+    position: relative;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: rgba(0,212,255,0.06); color: var(--text); }
+  .nav-item.active {
+    background: rgba(0,212,255,0.1);
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 6px; bottom: 6px;
+    width: 3px;
+    background: var(--accent);
+    border-radius: 0 3px 3px 0;
+  }
+  .nav-icon { font-size: 15px; width: 18px; text-align: center; }
+  .nav-badge {
+    margin-left: auto;
+    background: var(--red);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 10px;
+    font-family: var(--font-mono);
+  }
+
+  .sidebar-footer {
+    padding: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .user-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .user-avatar {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent3), var(--accent2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 12px; font-weight: 500; color: var(--text); }
+  .user-role { font-size: 10px; color: var(--accent); }
+
+  /* MAIN */
+  .main {
+    margin-left: 230px;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  .topbar {
+    height: 60px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 28px;
+    gap: 16px;
+    background: rgba(6,10,15,0.8);
+    backdrop-filter: blur(20px);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .page-title {
+    font-family: var(--font-head);
+    font-size: 16px;
+    font-weight: 700;
+    flex: 1;
+  }
+  .topbar-actions { display: flex; align-items: center; gap: 10px; }
+  .alert-dot {
+    width: 8px; height: 8px;
+    background: var(--red);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.3); }
+  }
+  .topbar-btn {
+    padding: 6px 14px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-body);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .topbar-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .topbar-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    font-weight: 600;
+  }
+  .topbar-btn.primary:hover { background: #00b8d9; }
+
+  .content { padding: 28px; }
+
+  /* PAGE SECTIONS */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+  .stat-card:hover { border-color: rgba(0,212,255,0.3); }
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+  .stat-value {
+    font-family: var(--font-head);
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .stat-meta { font-size: 11.5px; color: var(--muted); }
+  .stat-meta .up { color: var(--green); }
+  .stat-meta .down { color: var(--red); }
+  .stat-icon {
+    position: absolute;
+    right: 16px; top: 16px;
+    font-size: 22px;
+    opacity: 0.3;
+  }
+
+  /* GRID LAYOUT */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .grid-3-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 20px; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-title {
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  .card-action {
+    font-size: 11px;
+    color: var(--accent);
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .card-body { padding: 20px; }
+
+  /* RISK BADGE */
+  .risk {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 10.5px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    letter-spacing: 0.5px;
+  }
+  .risk-dot { width: 5px; height: 5px; border-radius: 50%; }
+  .risk.low { background: rgba(0,229,160,0.12); color: var(--green); }
+  .risk.low .risk-dot { background: var(--green); }
+  .risk.medium { background: rgba(245,158,11,0.12); color: var(--amber); }
+  .risk.medium .risk-dot { background: var(--amber); }
+  .risk.high { background: rgba(255,61,90,0.12); color: var(--red); }
+  .risk.high .risk-dot { background: var(--red); animation: pulse 1.5s infinite; }
+
+  /* SHIPMENT TABLE */
+  .table { width: 100%; border-collapse: collapse; }
+  .table th {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    font-weight: 500;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .table td {
+    padding: 12px 14px;
+    font-size: 12.5px;
+    border-bottom: 1px solid rgba(26,45,69,0.5);
+    vertical-align: middle;
+  }
+  .table tr:last-child td { border-bottom: none; }
+  .table tr:hover td { background: rgba(0,212,255,0.03); }
+  .table .mono { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+  .table .id { color: var(--accent); font-family: var(--font-mono); font-size: 11px; font-weight: 500; }
+
+  /* SCORE BAR */
+  .score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .score-bar {
+    flex: 1; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .score-bar-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+  .score-num { font-family: var(--font-mono); font-size: 11px; color: var(--muted); min-width: 28px; text-align: right; }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 14px;
+    padding: 48px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    background: rgba(13,21,32,0.5);
+  }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: rgba(0,212,255,0.04); }
+  .upload-icon { font-size: 40px; margin-bottom: 16px; display: block; }
+  .upload-title { font-family: var(--font-head); font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+  .upload-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+  .upload-types { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .upload-type {
+    padding: 4px 12px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+  }
+  #fileInput { display: none; }
+
+  /* ANALYSIS PANEL */
+  .analysis-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 24px; }
+
+  .field-list { display: flex; flex-direction: column; gap: 0; }
+  .field-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 11px 0;
+    border-bottom: 1px solid rgba(26,45,69,0.5);
+    gap: 12px;
+  }
+  .field-item:last-child { border-bottom: none; }
+  .field-key { font-size: 11.5px; color: var(--muted); flex-shrink: 0; }
+  .field-val { font-size: 12.5px; font-weight: 500; text-align: right; font-family: var(--font-mono); }
+  .field-val.ok { color: var(--green); }
+  .field-val.warn { color: var(--amber); }
+  .field-val.err { color: var(--red); }
+
+  /* ANOMALY ITEMS */
+  .anomaly-list { display: flex; flex-direction: column; gap: 10px; }
+  .anomaly-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: var(--surface2);
+    border-left: 3px solid transparent;
+  }
+  .anomaly-item.high { border-left-color: var(--red); }
+  .anomaly-item.medium { border-left-color: var(--amber); }
+  .anomaly-item.low { border-left-color: var(--green); }
+  .anomaly-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .anomaly-body {}
+  .anomaly-title { font-size: 12.5px; font-weight: 600; margin-bottom: 3px; }
+  .anomaly-desc { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .anomaly-fix {
+    margin-top: 6px;
+    padding: 5px 10px;
+    background: rgba(0,212,255,0.07);
+    border-radius: 5px;
+    font-size: 11px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* RISK METER */
+  .risk-meter {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  .meter-circle {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    position: relative;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .meter-svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .meter-bg { fill: none; stroke: var(--border); stroke-width: 10; }
+  .meter-fill { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 1.5s cubic-bezier(0.4,0,0.2,1); }
+  .meter-value {
+    font-family: var(--font-head);
+    font-size: 28px;
+    font-weight: 800;
+    z-index: 1;
+  }
+  .meter-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .meter-status { font-family: var(--font-head); font-size: 15px; font-weight: 700; }
+
+  /* COMPLIANCE SECTION */
+  .country-list { display: flex; flex-direction: column; gap: 8px; }
+  .country-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+  }
+  .country-flag { font-size: 18px; }
+  .country-name { flex: 1; font-size: 13px; font-weight: 500; }
+  .country-status { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  /* CARBON SECTION */
+  .carbon-display {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px;
+    background: linear-gradient(135deg, rgba(0,229,160,0.08), rgba(0,212,255,0.05));
+    border-radius: 10px;
+    border: 1px solid rgba(0,229,160,0.2);
+    margin-bottom: 16px;
+  }
+  .carbon-icon { font-size: 36px; }
+  .carbon-num { font-family: var(--font-head); font-size: 32px; font-weight: 800; color: var(--green); }
+  .carbon-unit { font-size: 12px; color: var(--muted); }
+  .carbon-breakdown { display: flex; flex-direction: column; gap: 8px; }
+  .carbon-row { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+  .carbon-key { color: var(--muted); flex: 1; }
+  .carbon-val { font-family: var(--font-mono); font-size: 11px; }
+  .carbon-bar-wrap { width: 80px; height: 4px; background: var(--border); border-radius: 2px; }
+  .carbon-bar-fill { height: 100%; background: var(--green); border-radius: 2px; }
+
+  /* CHATBOT */
+  .chat-wrap { display: flex; flex-direction: column; height: calc(100vh - 200px); min-height: 500px; }
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+  }
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .msg {
+    display: flex;
+    gap: 10px;
+    animation: msgIn 0.3s ease;
+    max-width: 85%;
+  }
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg.user { flex-direction: row-reverse; align-self: flex-end; }
+  .msg-avatar {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .msg.ai .msg-avatar { background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+  .msg.user .msg-avatar { background: linear-gradient(135deg, var(--accent3), #9333ea); }
+  .msg-bubble {
+    padding: 11px 15px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .msg.ai .msg-bubble {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 2px 12px 12px 12px;
+  }
+  .msg.user .msg-bubble {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    color: #000;
+    border-radius: 12px 2px 12px 12px;
+    font-weight: 500;
+  }
+  .msg-time { font-size: 9.5px; color: var(--muted); margin-top: 4px; font-family: var(--font-mono); }
+  .msg.user .msg-time { text-align: right; }
+  .typing-dots { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+  .typing-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: typing 1.2s infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typing { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-5px); opacity: 1; } }
+
+  .chat-input-area {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  .quick-prompts { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .quick-prompt {
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: var(--font-body);
+  }
+  .quick-prompt:hover { border-color: var(--accent); color: var(--accent); }
+  .chat-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    resize: none;
+    outline: none;
+    transition: border-color 0.15s;
+    min-height: 42px;
+    max-height: 120px;
+  }
+  .chat-input:focus { border-color: var(--accent); }
+  .chat-send {
+    width: 42px; height: 42px;
+    border-radius: 10px;
+    background: var(--accent);
+    border: none;
+    color: #000;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .chat-send:hover { background: #00b8d9; transform: scale(1.05); }
+
+  /* ALERTS */
+  .alert-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+    transition: border-color 0.2s;
+  }
+  .alert-item:hover { border-color: rgba(0,212,255,0.2); }
+  .alert-item.crit { border-left: 3px solid var(--red); }
+  .alert-item.warn { border-left: 3px solid var(--amber); }
+  .alert-item.info { border-left: 3px solid var(--accent); }
+  .alert-icon-wrap {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .alert-item.crit .alert-icon-wrap { background: rgba(255,61,90,0.12); }
+  .alert-item.warn .alert-icon-wrap { background: rgba(245,158,11,0.12); }
+  .alert-item.info .alert-icon-wrap { background: rgba(0,212,255,0.12); }
+  .alert-body { flex: 1; }
+  .alert-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .alert-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .alert-meta { font-size: 10.5px; color: var(--muted); margin-top: 6px; font-family: var(--font-mono); }
+  .alert-dismiss {
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .alert-dismiss:hover { background: var(--border); color: var(--text); }
+
+  /* PROGRESS/PIPELINE */
+  .pipeline { display: flex; align-items: center; gap: 0; margin: 20px 0; }
+  .pipe-step {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+  }
+  .pipe-step::after {
+    content: '';
+    position: absolute;
+    top: 15px;
+    left: 50%;
+    right: -50%;
+    height: 2px;
+    background: var(--border);
+  }
+  .pipe-step:last-child::after { display: none; }
+  .pipe-step.done::after { background: var(--green); }
+  .pipe-dot {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    z-index: 1;
+  }
+  .pipe-step.done .pipe-dot { border-color: var(--green); background: rgba(0,229,160,0.15); color: var(--green); }
+  .pipe-step.active .pipe-dot { border-color: var(--accent); background: rgba(0,212,255,0.15); color: var(--accent); animation: pulse 1.5s infinite; }
+  .pipe-label { font-size: 10px; color: var(--muted); text-align: center; }
+  .pipe-step.done .pipe-label { color: var(--green); }
+  .pipe-step.active .pipe-label { color: var(--accent); }
+
+  /* BUTTONS */
+  .btn {
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+  .btn-primary:hover { background: #00b8d9; }
+  .btn-outline {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--muted);
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger {
+    background: rgba(255,61,90,0.12);
+    border-color: rgba(255,61,90,0.3);
+    color: var(--red);
+  }
+  .btn-danger:hover { background: rgba(255,61,90,0.2); }
+
+  /* LOADING */
+  .loading-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .loading-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3), var(--accent));
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  /* TOAST */
+  .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 1000; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    min-width: 260px;
+    animation: toastIn 0.3s ease;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+  .toast.success { border-left: 3px solid var(--green); }
+  .toast.error { border-left: 3px solid var(--red); }
+  .toast.info { border-left: 3px solid var(--accent); }
+
+  /* SECTION HEADERS */
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .section-title { font-family: var(--font-head); font-size: 15px; font-weight: 700; }
+
+  /* FILE LIST */
+  .file-list { display: flex; flex-direction: column; gap: 8px; }
+  .file-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .file-item:hover { border-color: rgba(0,212,255,0.3); }
+  .file-item.selected { border-color: var(--accent); background: rgba(0,212,255,0.05); }
+  .file-type-icon {
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .file-type-pdf { background: rgba(255,61,90,0.12); }
+  .file-type-img { background: rgba(0,212,255,0.12); }
+  .file-meta { flex: 1; min-width: 0; }
+  .file-name { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-size { font-size: 10.5px; color: var(--muted); font-family: var(--font-mono); }
+
+  /* DONUT CHART */
+  .donut-wrap { display: flex; align-items: center; gap: 20px; }
+  .donut-legend { display: flex; flex-direction: column; gap: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* SPARKLINES */
+  .sparkline { display: flex; align-items: flex-end; gap: 2px; height: 30px; }
+  .spark-bar { flex: 1; border-radius: 2px; background: var(--accent); opacity: 0.4; transition: opacity 0.15s; }
+  .spark-bar:hover { opacity: 1; }
+  .spark-bar.high { background: var(--red); opacity: 0.7; }
+
+  /* ROLE BADGE */
+  .role-badge {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    letter-spacing: 0.5px;
+  }
+  .role-admin { background: rgba(124,58,237,0.15); color: #a78bfa; }
+  .role-officer { background: rgba(0,212,255,0.12); color: var(--accent); }
+
+  /* OVERVIEW page hidden extras */
+  .world-map {
+    height: 140px;
+    background: var(--surface2);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .map-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    position: absolute;
+    cursor: pointer;
+  }
+  .map-dot::after {
+    content: '';
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    position: absolute;
+    top: -4px; left: -4px;
+    animation: mapPulse 2s infinite;
+  }
+  @keyframes mapPulse { 0% { opacity: 0.6; transform: scale(1); } 100% { opacity: 0; transform: scale(2.5); } }
+
+  .prediction-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(26,45,69,0.5);
+  }
+  .prediction-bar:last-child { border-bottom: none; }
+  .pred-route { flex: 1; font-size: 12px; }
+  .pred-days { font-family: var(--font-mono); font-size: 11px; color: var(--muted); width: 50px; text-align: right; }
+  .pred-progress { width: 80px; height: 4px; background: var(--border); border-radius: 2px; }
+  .pred-fill { height: 100%; border-radius: 2px; }
+
+  /* Responsive minimal */
+  @media (max-width: 1100px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .grid-3-1, .analysis-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Scrollbar global */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Fade animation */
+  .page.active { animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Highlight extracted text */
+  .extracted-text {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.8;
+    color: var(--muted);
+    max-height: 180px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  .extracted-text .hl-val { color: var(--accent); }
+  .extracted-text .hl-warn { color: var(--amber); }
+  .extracted-text .hl-err { color: var(--red); background: rgba(255,61,90,0.08); border-radius: 2px; padding: 0 2px; }
+
+  /* Processing overlay */
+  .processing-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(6,10,15,0.85);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 20px;
+    backdrop-filter: blur(8px);
+  }
+  .processing-overlay.show { display: flex; }
+  .proc-spinner {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .proc-text { font-family: var(--font-head); font-size: 18px; font-weight: 700; }
+  .proc-sub { font-size: 13px; color: var(--muted); font-family: var(--font-mono); }
+
+  /* Summary block */
+  .summary-block {
+    background: linear-gradient(135deg, rgba(0,144,255,0.06), rgba(0,212,255,0.03));
+    border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 10px;
+    padding: 16px 18px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  /* Predictive delay badge */
+  .delay-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+  }
+  .delay-low { background: rgba(0,229,160,0.12); color: var(--green); }
+  .delay-med { background: rgba(245,158,11,0.12); color: var(--amber); }
+  .delay-high { background: rgba(255,61,90,0.12); color: var(--red); }
+
+  /* Input */
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 11px; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 6px; display: block; }
+  .form-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<!-- Processing Overlay -->
+<div class="processing-overlay" id="processingOverlay">
+  <div class="proc-spinner"></div>
+  <div class="proc-text">Analyzing Document</div>
+  <div class="proc-sub" id="procStatus">Extracting text via OCR...</div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Background -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">
+      <div class="logo-icon">🛃</div>
+      <div class="logo-text">Customs<span>AI</span></div>
+    </div>
+    <div class="logo-sub">Clearance Intelligence Platform</div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-section">
+      <div class="nav-section-label">Core</div>
+      <div class="nav-item active" onclick="showPage('overview')">
+        <span class="nav-icon">⬡</span> Overview
+      </div>
+      <div class="nav-item" onclick="showPage('upload')">
+        <span class="nav-icon">⬆</span> Upload & Scan
+      </div>
+      <div class="nav-item" onclick="showPage('analysis')">
+        <span class="nav-icon">◈</span> AI Analysis
+      </div>
+      <div class="nav-item" onclick="showPage('alerts')">
+        <span class="nav-icon">⚠</span> Alerts
+        <span class="nav-badge">3</span>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">Intelligence</div>
+      <div class="nav-item" onclick="showPage('chat')">
+        <span class="nav-icon">◎</span> AI Chatbot
+      </div>
+      <div class="nav-item" onclick="showPage('compliance')">
+        <span class="nav-icon">⊕</span> Compliance
+      </div>
+      <div class="nav-item" onclick="showPage('carbon')">
+        <span class="nav-icon">◉</span> Carbon Tracker
+      </div>
+      <div class="nav-item" onclick="showPage('predict')">
+        <span class="nav-icon">◈</span> Delay Predictor
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">System</div>
+      <div class="nav-item" onclick="showPage('settings')">
+        <span class="nav-icon">⊙</span> Settings
+      </div>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="user-avatar">RK</div>
+      <div class="user-info">
+        <div class="user-name">Raj Kumar</div>
+        <div class="user-role">Senior Officer</div>
+      </div>
+      <span class="role-badge role-admin">ADMIN</span>
+    </div>
+  </div>
+</aside>
+
+<!-- Main Content -->
+<main class="main">
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">Overview</div>
+    <div class="topbar-actions">
+      <div class="alert-dot" title="3 active alerts"></div>
+      <button class="topbar-btn" onclick="showPage('upload')">+ New Scan</button>
+      <button class="topbar-btn primary" onclick="exportReport()">↓ Export Report</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ===== OVERVIEW ===== -->
+    <div class="page active" id="page-overview">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Total Shipments</div>
+          <div class="stat-value" style="color:var(--accent)">1,284</div>
+          <div class="stat-meta"><span class="up">↑ 12.4%</span> vs last month</div>
+          <div class="stat-icon">📦</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Flagged High Risk</div>
+          <div class="stat-value" style="color:var(--red)">47</div>
+          <div class="stat-meta"><span class="down">↑ 8 new</span> today</div>
+          <div class="stat-icon">🚩</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Avg Clearance Time</div>
+          <div class="stat-value" style="color:var(--amber)">2.4h</div>
+          <div class="stat-meta"><span class="up">↓ 18%</span> improvement</div>
+          <div class="stat-icon">⏱</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Compliance Rate</div>
+          <div class="stat-value" style="color:var(--green)">94.2%</div>
+          <div class="stat-meta"><span class="up">↑ 2.1%</span> this week</div>
+          <div class="stat-icon">✓</div>
+        </div>
+      </div>
+
+      <div class="grid-3-1">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Recent Shipments</div>
+            <div class="card-action" onclick="showPage('analysis')">View all →</div>
+          </div>
+          <div class="card-body" style="padding:0">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Shipment ID</th>
+                  <th>Origin → Dest</th>
+                  <th>Declared Value</th>
+                  <th>Risk Score</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="id">SHP-2024-001</span></td>
+                  <td><span class="mono">CN → IN</span></td>
+                  <td>$24,500</td>
+                  <td>
+                    <div class="score-bar-wrap">
+                      <div class="score-bar"><div class="score-bar-fill" style="width:78%;background:var(--red)"></div></div>
+                      <div class="score-num">78</div>
+                    </div>
+                  </td>
+                  <td><span class="risk high"><span class="risk-dot"></span>HIGH</span></td>
+                </tr>
+                <tr>
+                  <td><span class="id">SHP-2024-002</span></td>
+                  <td><span class="mono">US → AE</span></td>
+                  <td>$8,200</td>
+                  <td>
+                    <div class="score-bar-wrap">
+                      <div class="score-bar"><div class="score-bar-fill" style="width:35%;background:var(--amber)"></div></div>
+                      <div class="score-num">35</div>
+                    </div>
+                  </td>
+                  <td><span class="risk medium"><span class="risk-dot"></span>MED</span></td>
+                </tr>
+                <tr>
+                  <td><span class="id">SHP-2024-003</span></td>
+                  <td><span class="mono">DE → IN</span></td>
+                  <td>$1,400</td>
+                  <td>
+                    <div class="score-bar-wrap">
+                      <div class="score-bar"><div class="score-bar-fill" style="width:12%;background:var(--green)"></div></div>
+                      <div class="score-num">12</div>
+                    </div>
+                  </td>
+                  <td><span class="risk low"><span class="risk-dot"></span>LOW</span></td>
+                </tr>
+                <tr>
+                  <td><span class="id">SHP-2024-004</span></td>
+                  <td><span class="mono">SG → IN</span></td>
+                  <td>$52,000</td>
+                  <td>
+                    <div class="score-bar-wrap">
+                      <div class="score-bar"><div class="score-bar-fill" style="width:91%;background:var(--red)"></div></div>
+                      <div class="score-num">91</div>
+                    </div>
+                  </td>
+                  <td><span class="risk high"><span class="risk-dot"></span>HIGH</span></td>
+                </tr>
+                <tr>
+                  <td><span class="id">SHP-2024-005</span></td>
+                  <td><span class="mono">JP → IN</span></td>
+                  <td>$3,800</td>
+                  <td>
+                    <div class="score-bar-wrap">
+                      <div class="score-bar"><div class="score-bar-fill" style="width:22%;background:var(--green)"></div></div>
+                      <div class="score-num">22</div>
+                    </div>
+                  </td>
+                  <td><span class="risk low"><span class="risk-dot"></span>LOW</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Risk Distribution</div></div>
+            <div class="card-body">
+              <div class="donut-wrap">
+                <svg width="80" height="80" viewBox="0 0 80 80">
+                  <circle cx="40" cy="40" r="30" fill="none" stroke="var(--border)" stroke-width="12"/>
+                  <circle cx="40" cy="40" r="30" fill="none" stroke="var(--red)" stroke-width="12"
+                    stroke-dasharray="188.5" stroke-dashoffset="48" transform="rotate(-90 40 40)"/>
+                  <circle cx="40" cy="40" r="30" fill="none" stroke="var(--amber)" stroke-width="12"
+                    stroke-dasharray="188.5" stroke-dashoffset="141" transform="rotate(-90 40 40)" opacity="0.7"/>
+                </svg>
+                <div class="donut-legend">
+                  <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Low Risk — 61%</div>
+                  <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>Medium — 25%</div>
+                  <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>High Risk — 14%</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Daily Volume</div></div>
+            <div class="card-body">
+              <div class="sparkline">
+                <div class="spark-bar" style="height:40%"></div>
+                <div class="spark-bar" style="height:55%"></div>
+                <div class="spark-bar" style="height:70%"></div>
+                <div class="spark-bar" style="height:45%"></div>
+                <div class="spark-bar high" style="height:90%"></div>
+                <div class="spark-bar" style="height:60%"></div>
+                <div class="spark-bar" style="height:75%"></div>
+                <div class="spark-bar high" style="height:85%"></div>
+                <div class="spark-bar" style="height:50%"></div>
+                <div class="spark-bar" style="height:65%"></div>
+                <div class="spark-bar" style="height:80%"></div>
+                <div class="spark-bar" style="height:95%"></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;margin-top:8px">
+                <span style="font-size:10px;color:var(--muted)">14 days ago</span>
+                <span style="font-size:10px;color:var(--muted)">Today</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🌍 Active Shipment Routes</div>
+          <div style="font-size:11px;color:var(--muted)">Live tracking · 12 active routes</div>
+        </div>
+        <div class="card-body">
+          <div class="world-map">
+            <div style="font-size:10px;color:var(--muted);position:absolute;top:10px;left:14px">Shipment Origin-Destination Heat Map</div>
+            <!-- Fake map dots -->
+            <div class="map-dot" style="background:var(--red);top:30%;left:72%;"><div style="background:rgba(255,61,90,0.3)"></div></div>
+            <div class="map-dot" style="background:var(--green);top:40%;left:55%;"><div></div></div>
+            <div class="map-dot" style="background:var(--amber);top:25%;left:20%;"><div></div></div>
+            <div class="map-dot" style="background:var(--accent);top:35%;left:47%;"><div></div></div>
+            <div class="map-dot" style="background:var(--green);top:50%;left:80%;"><div></div></div>
+            <div style="font-size:11px;color:var(--muted)">[ Geographic route visualization — 5 high-risk routes highlighted ]</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== UPLOAD ===== -->
+    <div class="page" id="page-upload">
+      <div class="grid-2">
+        <div>
+          <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()"
+            ondragover="handleDrag(event)" ondrop="handleDrop(event)" ondragleave="this.classList.remove('drag')">
+            <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.tiff" onchange="handleFileSelect(event)">
+            <span class="upload-icon">📄</span>
+            <div class="upload-title">Drop your document here</div>
+            <div class="upload-sub">Supports PDF invoices, Bills of Lading, Packing Lists, Certificates of Origin</div>
+            <div class="upload-types">
+              <span class="upload-type">PDF</span>
+              <span class="upload-type">PNG</span>
+              <span class="upload-type">JPG</span>
+              <span class="upload-type">TIFF</span>
+            </div>
+          </div>
+
+          <div style="margin-top:20px">
+            <div class="loading-bar" id="uploadProgress" style="display:none">
+              <div class="loading-fill" id="uploadFill"></div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <div class="card-header"><div class="card-title">Processing Pipeline</div></div>
+            <div class="card-body">
+              <div class="pipeline">
+                <div class="pipe-step done" id="pipe1">
+                  <div class="pipe-dot">✓</div>
+                  <div class="pipe-label">Upload</div>
+                </div>
+                <div class="pipe-step" id="pipe2">
+                  <div class="pipe-dot">2</div>
+                  <div class="pipe-label">OCR Extract</div>
+                </div>
+                <div class="pipe-step" id="pipe3">
+                  <div class="pipe-dot">3</div>
+                  <div class="pipe-label">AI Analysis</div>
+                </div>
+                <div class="pipe-step" id="pipe4">
+                  <div class="pipe-dot">4</div>
+                  <div class="pipe-label">Risk Score</div>
+                </div>
+                <div class="pipe-step" id="pipe5">
+                  <div class="pipe-dot">5</div>
+                  <div class="pipe-label">Report</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <div class="card-header"><div class="card-title">Manual Entry</div></div>
+            <div class="card-body">
+              <div class="grid-2" style="gap:12px">
+                <div class="form-group">
+                  <label class="form-label">Shipment ID</label>
+                  <input class="form-input" placeholder="SHP-2024-XXX">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Document Type</label>
+                  <select class="form-select">
+                    <option>Commercial Invoice</option>
+                    <option>Bill of Lading</option>
+                    <option>Packing List</option>
+                    <option>Certificate of Origin</option>
+                    <option>Letter of Credit</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Origin Country</label>
+                  <select class="form-select">
+                    <option>China (CN)</option>
+                    <option>USA (US)</option>
+                    <option>Germany (DE)</option>
+                    <option>Japan (JP)</option>
+                    <option>Singapore (SG)</option>
+                    <option>UAE (AE)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Destination</label>
+                  <select class="form-select">
+                    <option>India (IN)</option>
+                    <option>USA (US)</option>
+                    <option>UK (GB)</option>
+                    <option>Germany (DE)</option>
+                  </select>
+                </div>
+              </div>
+              <button class="btn btn-primary" onclick="runDemoAnalysis()" style="width:100%;justify-content:center">
+                ▶ Run AI Analysis
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📁 Document Queue</div>
+              <div class="card-action">Clear all</div>
+            </div>
+            <div class="card-body">
+              <div class="file-list" id="fileList">
+                <div class="file-item selected" onclick="loadDemo('SHP-2024-001')">
+                  <div class="file-type-icon file-type-pdf">📄</div>
+                  <div class="file-meta">
+                    <div class="file-name">invoice_SHP2024_001_CN.pdf</div>
+                    <div class="file-size">2.4 MB · Analyzed · <span style="color:var(--red)">HIGH RISK</span></div>
+                  </div>
+                  <span class="risk high"><span class="risk-dot"></span></span>
+                </div>
+                <div class="file-item" onclick="loadDemo('SHP-2024-002')">
+                  <div class="file-type-icon file-type-img">🖼</div>
+                  <div class="file-meta">
+                    <div class="file-name">bill_of_lading_US_AE.jpg</div>
+                    <div class="file-size">1.1 MB · Analyzed · <span style="color:var(--amber)">MEDIUM</span></div>
+                  </div>
+                  <span class="risk medium"><span class="risk-dot"></span></span>
+                </div>
+                <div class="file-item" onclick="loadDemo('SHP-2024-003')">
+                  <div class="file-type-icon file-type-pdf">📄</div>
+                  <div class="file-meta">
+                    <div class="file-name">packing_list_DE_IN.pdf</div>
+                    <div class="file-size">0.8 MB · Analyzed · <span style="color:var(--green)">LOW RISK</span></div>
+                  </div>
+                  <span class="risk low"><span class="risk-dot"></span></span>
+                </div>
+              </div>
+              <button class="btn btn-outline" style="width:100%;justify-content:center;margin-top:12px" onclick="document.getElementById('fileInput').click()">
+                + Add Document
+              </button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <div class="card-header"><div class="card-title">🔑 API Configuration</div></div>
+            <div class="card-body">
+              <div class="form-group">
+                <label class="form-label">OpenRouter API Key</label>
+                <input class="form-input" type="password" placeholder="sk-or-v1-..." id="apiKeyInput">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Model</label>
+                <select class="form-select" id="modelSelect">
+                  <option value="anthropic/claude-3-haiku">Claude 3 Haiku (Fast)</option>
+                  <option value="anthropic/claude-3-sonnet">Claude 3 Sonnet</option>
+                  <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
+                  <option value="meta-llama/llama-3-8b-instruct">Llama 3 8B</option>
+                </select>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-outline" style="flex:1;justify-content:center" onclick="testAPI()">Test Connection</button>
+                <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="saveConfig()">Save Config</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ANALYSIS ===== -->
+    <div class="page" id="page-analysis">
+      <div id="noAnalysis" style="text-align:center;padding:60px 20px">
+        <div style="font-size:48px;margin-bottom:16px">🔍</div>
+        <div style="font-family:var(--font-head);font-size:20px;font-weight:700;margin-bottom:8px">No Document Analyzed Yet</div>
+        <div style="color:var(--muted);font-size:13px;margin-bottom:20px">Upload a document or click a sample below to run AI analysis</div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="runDemoAnalysis('high')">▶ Load High Risk Sample</button>
+          <button class="btn btn-outline" onclick="runDemoAnalysis('medium')">▶ Load Medium Risk Sample</button>
+          <button class="btn btn-outline" onclick="runDemoAnalysis('low')">▶ Load Low Risk Sample</button>
+        </div>
+      </div>
+
+      <div id="analysisResult" style="display:none">
+        <div class="grid-3-1" style="margin-bottom:20px">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📋 AI Document Summary</div>
+              <div id="summaryRiskBadge"></div>
+            </div>
+            <div class="card-body">
+              <div class="summary-block" id="summaryText"></div>
+              <div class="pipeline">
+                <div class="pipe-step done"><div class="pipe-dot">✓</div><div class="pipe-label">Uploaded</div></div>
+                <div class="pipe-step done"><div class="pipe-dot">✓</div><div class="pipe-label">OCR Done</div></div>
+                <div class="pipe-step done"><div class="pipe-dot">✓</div><div class="pipe-label">AI Done</div></div>
+                <div class="pipe-step done"><div class="pipe-dot">✓</div><div class="pipe-label">Scored</div></div>
+                <div class="pipe-step active"><div class="pipe-dot">●</div><div class="pipe-label">Review</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Risk Meter</div></div>
+            <div class="card-body" style="padding:10px">
+              <div class="risk-meter">
+                <div class="meter-circle">
+                  <svg class="meter-svg" width="120" height="120" viewBox="0 0 120 120">
+                    <circle class="meter-bg" cx="60" cy="60" r="50"/>
+                    <circle class="meter-fill" id="meterFill" cx="60" cy="60" r="50"
+                      stroke-dasharray="314" stroke-dashoffset="314"/>
+                  </svg>
+                  <div class="meter-value" id="meterVal">0</div>
+                </div>
+                <div class="meter-label">FRAUD RISK INDEX</div>
+                <div class="meter-status" id="meterStatus">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="analysis-grid">
+          <div class="card">
+            <div class="card-header"><div class="card-title">📊 Extracted Fields</div></div>
+            <div class="card-body" style="padding:0 16px">
+              <div class="field-list" id="fieldList"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">⚠️ Anomaly Detection</div>
+              <div id="anomalyCount" style="font-size:11px;color:var(--muted)"></div>
+            </div>
+            <div class="card-body" style="padding:10px">
+              <div class="anomaly-list" id="anomalyList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:20px">
+          <div class="card-header"><div class="card-title">📄 OCR Extracted Text</div></div>
+          <div class="card-body">
+            <div class="extracted-text" id="ocrText"></div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="showPage('chat')">💬 Ask AI About This</button>
+          <button class="btn btn-outline" onclick="exportReport()">↓ Export Report</button>
+          <button class="btn btn-danger" onclick="flagShipment()">🚩 Flag for Inspection</button>
+          <button class="btn btn-outline" onclick="runDemoAnalysis()">↺ Analyze Another</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ALERTS ===== -->
+    <div class="page" id="page-alerts">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+        <div>
+          <div style="font-family:var(--font-head);font-size:20px;font-weight:800">Real-Time Alerts</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px">3 unresolved · Last updated 2 min ago</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline">Filter</button>
+          <button class="btn btn-outline" onclick="dismissAllAlerts()">Dismiss All</button>
+        </div>
+      </div>
+
+      <div id="alertsList">
+        <div class="alert-item crit" id="alert1">
+          <div class="alert-icon-wrap">🚨</div>
+          <div class="alert-body">
+            <div class="alert-title">Suspected Invoice Fraud — SHP-2024-004</div>
+            <div class="alert-desc">Declared value ($52,000) is 340% above market rate for declared goods category. Seller address matches known fraudulent entity database. Missing HS code documentation.</div>
+            <div class="alert-meta">SHP-2024-004 · Singapore → India · Risk Score: 91/100 · 14 min ago</div>
+          </div>
+          <div class="alert-dismiss" onclick="dismissAlert('alert1')">✕</div>
+        </div>
+        <div class="alert-item crit" id="alert2">
+          <div class="alert-icon-wrap">🔴</div>
+          <div class="alert-body">
+            <div class="alert-title">HS Code Mismatch Detected — SHP-2024-001</div>
+            <div class="alert-desc">Declared HS code 8471.30 (Laptops) does not match description "Industrial Machinery Parts". Potential duty evasion of estimated $4,200.</div>
+            <div class="alert-meta">SHP-2024-001 · China → India · Risk Score: 78/100 · 1 hr ago</div>
+          </div>
+          <div class="alert-dismiss" onclick="dismissAlert('alert2')">✕</div>
+        </div>
+        <div class="alert-item warn" id="alert3">
+          <div class="alert-icon-wrap">⚠️</div>
+          <div class="alert-body">
+            <div class="alert-title">Missing Certificate of Origin — SHP-2024-002</div>
+            <div class="alert-desc">Certificate of Origin required for US-AE route under FTA agreement. Document not uploaded. May cause 48-72 hour clearance delay.</div>
+            <div class="alert-meta">SHP-2024-002 · USA → UAE · Risk Score: 35/100 · 3 hr ago</div>
+          </div>
+          <div class="alert-dismiss" onclick="dismissAlert('alert3')">✕</div>
+        </div>
+        <div class="alert-item info">
+          <div class="alert-icon-wrap">ℹ️</div>
+          <div class="alert-body">
+            <div class="alert-title">System Update: New Compliance Rules Active</div>
+            <div class="alert-desc">India Customs Circular 42/2024 now in effect. All electronics imports over $5,000 require additional BIS certification documentation.</div>
+            <div class="alert-meta">System · All routes → India · 6 hr ago</div>
+          </div>
+          <div class="alert-dismiss">✕</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CHAT ===== -->
+    <div class="page" id="page-chat">
+      <div class="card chat-wrap">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:14px">🤖</div>
+            <div>
+              <div class="card-title">CustomsAI Assistant</div>
+              <div style="font-size:10px;color:var(--green);display:flex;align-items:center;gap:4px">
+                <div style="width:5px;height:5px;border-radius:50%;background:var(--green)"></div>
+                Online · Powered by Claude 3
+              </div>
+            </div>
+          </div>
+          <div style="font-size:11px;color:var(--muted)">Analyzing: SHP-2024-001</div>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+          <div class="msg ai">
+            <div class="msg-avatar">🤖</div>
+            <div>
+              <div class="msg-bubble">
+                Hello! I'm CustomsAI, your intelligent customs clearance assistant. I currently have <strong>SHP-2024-001</strong> loaded for analysis. This shipment from China to India shows a <span style="color:var(--red)">HIGH RISK score of 78/100</span>.<br><br>
+                I've detected 3 critical anomalies. How can I assist you?
+              </div>
+              <div class="msg-time">Today 14:32</div>
+            </div>
+          </div>
+        </div>
+        <div style="padding:10px 20px 0;border-top:1px solid var(--border)">
+          <div class="quick-prompts">
+            <div class="quick-prompt" onclick="sendQuickPrompt(this)">Is this shipment risky?</div>
+            <div class="quick-prompt" onclick="sendQuickPrompt(this)">Summarize the invoice</div>
+            <div class="quick-prompt" onclick="sendQuickPrompt(this)">What anomalies were detected?</div>
+            <div class="quick-prompt" onclick="sendQuickPrompt(this)">Check HS code compliance</div>
+            <div class="quick-prompt" onclick="sendQuickPrompt(this)">Estimate carbon footprint</div>
+            <div class="quick-prompt" onclick="sendQuickPrompt(this)">Suggest fixes for issues</div>
+          </div>
+        </div>
+        <div class="chat-input-area">
+          <textarea class="chat-input" id="chatInput" placeholder="Ask about this shipment..." rows="1"
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"
+            oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+          <button class="chat-send" onclick="sendChat()">↑</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== COMPLIANCE ===== -->
+    <div class="page" id="page-compliance">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🌐 Multi-Country Compliance Check</div>
+            <div style="font-size:11px;color:var(--muted)">SHP-2024-001 · CN → IN</div>
+          </div>
+          <div class="card-body">
+            <div class="country-list">
+              <div class="country-item">
+                <div class="country-flag">🇨🇳</div>
+                <div class="country-name">China (Origin)</div>
+                <div class="country-status" style="color:var(--green)">
+                  <div class="status-dot" style="background:var(--green)"></div>Export clearance OK
+                </div>
+              </div>
+              <div class="country-item">
+                <div class="country-flag">🇮🇳</div>
+                <div class="country-name">India (Destination)</div>
+                <div class="country-status" style="color:var(--red)">
+                  <div class="status-dot" style="background:var(--red)"></div>BIS cert missing
+                </div>
+              </div>
+              <div class="country-item">
+                <div class="country-flag">🌐</div>
+                <div class="country-name">WTO Regulations</div>
+                <div class="country-status" style="color:var(--amber)">
+                  <div class="status-dot" style="background:var(--amber)"></div>HS code mismatch
+                </div>
+              </div>
+              <div class="country-item">
+                <div class="country-flag">🇸🇬</div>
+                <div class="country-name">Singapore Transit</div>
+                <div class="country-status" style="color:var(--green)">
+                  <div class="status-dot" style="background:var(--green)"></div>Compliant
+                </div>
+              </div>
+              <div class="country-item">
+                <div class="country-flag">🇦🇪</div>
+                <div class="country-name">UAE (Re-export check)</div>
+                <div class="country-status" style="color:var(--green)">
+                  <div class="status-dot" style="background:var(--green)"></div>Not applicable
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card">
+            <div class="card-header"><div class="card-title">📋 Required Documents</div></div>
+            <div class="card-body" style="padding:0 16px">
+              <div class="field-list">
+                <div class="field-item">
+                  <span class="field-key">Commercial Invoice</span>
+                  <span class="field-val ok">✓ Uploaded</span>
+                </div>
+                <div class="field-item">
+                  <span class="field-key">Bill of Lading</span>
+                  <span class="field-val ok">✓ Uploaded</span>
+                </div>
+                <div class="field-item">
+                  <span class="field-key">Packing List</span>
+                  <span class="field-val ok">✓ Uploaded</span>
+                </div>
+                <div class="field-item">
+                  <span class="field-key">Certificate of Origin</span>
+                  <span class="field-val warn">⚠ Pending</span>
+                </div>
+                <div class="field-item">
+                  <span class="field-key">BIS Certification</span>
+                  <span class="field-val err">✗ Missing</span>
+                </div>
+                <div class="field-item">
+                  <span class="field-key">FSSAI License</span>
+                  <span class="field-val">N/A</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">🔎 HS Code Lookup</div></div>
+            <div class="card-body">
+              <div class="form-group">
+                <input class="form-input" placeholder="Enter HS Code e.g. 8471.30" id="hsInput">
+              </div>
+              <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="lookupHS()">Look Up</button>
+              <div id="hsResult" style="margin-top:12px;display:none">
+                <div class="anomaly-item medium">
+                  <div class="anomaly-icon">⚠️</div>
+                  <div class="anomaly-body">
+                    <div class="anomaly-title">HS 8471.30 — Portable Digital ADP Machines</div>
+                    <div class="anomaly-desc">Tariff: 15% BCD + 12% GST. BIS registration mandatory. Does not match declared description.</div>
+                    <div class="anomaly-fix">💡 Correct HS code for industrial machinery: 8479.89</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CARBON ===== -->
+    <div class="page" id="page-carbon">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">🌱 Carbon Footprint Estimation</div></div>
+          <div class="card-body">
+            <div class="carbon-display">
+              <div class="carbon-icon">🌍</div>
+              <div>
+                <div class="carbon-num">2.84</div>
+                <div class="carbon-unit">tonnes CO₂ equivalent</div>
+              </div>
+            </div>
+            <div class="carbon-breakdown">
+              <div class="carbon-row">
+                <div class="carbon-key">Ocean Freight (SH2024-001)</div>
+                <div class="carbon-bar-wrap"><div class="carbon-bar-fill" style="width:75%"></div></div>
+                <div class="carbon-val">2.13t CO₂</div>
+              </div>
+              <div class="carbon-row">
+                <div class="carbon-key">Last-mile trucking</div>
+                <div class="carbon-bar-wrap"><div class="carbon-bar-fill" style="width:25%"></div></div>
+                <div class="carbon-val">0.51t CO₂</div>
+              </div>
+              <div class="carbon-row">
+                <div class="carbon-key">Port handling</div>
+                <div class="carbon-bar-wrap"><div class="carbon-bar-fill" style="width:10%"></div></div>
+                <div class="carbon-val">0.20t CO₂</div>
+              </div>
+            </div>
+
+            <div style="margin-top:20px;padding:14px;background:rgba(0,229,160,0.06);border-radius:8px;border:1px solid rgba(0,229,160,0.15)">
+              <div style="font-size:12px;font-weight:600;color:var(--green);margin-bottom:8px">💡 Green Shipping Suggestions</div>
+              <div style="font-size:12px;color:var(--muted);line-height:1.7">
+                • Switch to rail freight (CN-IN): save ~0.9t CO₂<br>
+                • Consolidate with SHP-2024-005 (same route): save ~0.4t CO₂<br>
+                • Use biodiesel last-mile: save ~0.18t CO₂
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Carbon Credits</div></div>
+            <div class="card-body">
+              <div style="text-align:center;padding:10px 0">
+                <div style="font-family:var(--font-head);font-size:42px;font-weight:800;color:var(--green)">142</div>
+                <div style="font-size:12px;color:var(--muted)">Credits earned this month</div>
+                <div style="margin-top:12px;padding:10px;background:var(--surface2);border-radius:8px;font-size:12px">
+                  <span style="color:var(--green)">↑ 28 credits</span> from green route optimization
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Calculate Route</div></div>
+            <div class="card-body">
+              <div class="form-group">
+                <label class="form-label">Weight (kg)</label>
+                <input class="form-input" placeholder="5000" id="weightInput" type="number">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Mode</label>
+                <select class="form-select" id="modeInput">
+                  <option>Ocean Freight</option>
+                  <option>Air Freight</option>
+                  <option>Rail</option>
+                  <option>Road</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Distance (km)</label>
+                <input class="form-input" placeholder="7500" id="distInput" type="number">
+              </div>
+              <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="calcCarbon()">Calculate CO₂</button>
+              <div id="carbonResult" style="margin-top:10px;display:none"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PREDICT ===== -->
+    <div class="page" id="page-predict">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">⏱ Predictive Delay Indicator</div></div>
+          <div class="card-body">
+            <div style="margin-bottom:20px">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Estimated clearance times based on AI pattern analysis</div>
+              <div class="prediction-bar">
+                <div class="pred-route">SHP-2024-001 · CN → IN</div>
+                <span class="delay-badge delay-high">HIGH DELAY · +48h</span>
+                <div class="pred-days">72h</div>
+              </div>
+              <div class="prediction-bar">
+                <div class="pred-route">SHP-2024-002 · US → AE</div>
+                <span class="delay-badge delay-med">MODERATE · +12h</span>
+                <div class="pred-days">36h</div>
+              </div>
+              <div class="prediction-bar">
+                <div class="pred-route">SHP-2024-003 · DE → IN</div>
+                <span class="delay-badge delay-low">ON TRACK</span>
+                <div class="pred-days">18h</div>
+              </div>
+              <div class="prediction-bar">
+                <div class="pred-route">SHP-2024-004 · SG → IN</div>
+                <span class="delay-badge delay-high">HIGH DELAY · +72h</span>
+                <div class="pred-days">96h</div>
+              </div>
+              <div class="prediction-bar">
+                <div class="pred-route">SHP-2024-005 · JP → IN</div>
+                <span class="delay-badge delay-low">ON TRACK</span>
+                <div class="pred-days">24h</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">🧠 Delay Factors Analysis</div></div>
+          <div class="card-body">
+            <div class="anomaly-list">
+              <div class="anomaly-item high">
+                <div class="anomaly-icon">🚨</div>
+                <div class="anomaly-body">
+                  <div class="anomaly-title">Document Completeness: 64%</div>
+                  <div class="anomaly-desc">Missing BIS cert and COO are primary delay drivers. AI predicts 2-3 day hold at Nhava Sheva port.</div>
+                </div>
+              </div>
+              <div class="anomaly-item medium">
+                <div class="anomaly-icon">⚠️</div>
+                <div class="anomaly-body">
+                  <div class="anomaly-title">Peak Season Loading</div>
+                  <div class="anomaly-desc">Nhava Sheva port at 94% capacity. Queue time +18 hours versus 7-day average.</div>
+                </div>
+              </div>
+              <div class="anomaly-item low">
+                <div class="anomaly-icon">ℹ️</div>
+                <div class="anomaly-body">
+                  <div class="anomaly-title">Historical Route Performance</div>
+                  <div class="anomaly-desc">CN-IN route avg clearance: 2.4 days. Current shipment flagged: predicted 4.2 days.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SETTINGS ===== -->
+    <div class="page" id="page-settings">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">👤 User Management</div></div>
+          <div class="card-body" style="padding:0 16px">
+            <div class="field-list">
+              <div class="field-item">
+                <span class="field-key">Raj Kumar</span>
+                <span class="role-badge role-admin">ADMIN</span>
+              </div>
+              <div class="field-item">
+                <span class="field-key">Priya Singh</span>
+                <span class="role-badge role-officer">OFFICER</span>
+              </div>
+              <div class="field-item">
+                <span class="field-key">Amit Verma</span>
+                <span class="role-badge role-officer">OFFICER</span>
+              </div>
+              <div class="field-item">
+                <span class="field-key">Sarah Chen</span>
+                <span class="role-badge role-officer">OFFICER</span>
+              </div>
+            </div>
+            <button class="btn btn-outline" style="width:100%;justify-content:center;margin:12px 0">+ Add User</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">⚙️ System Settings</div></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">Alert Threshold (Risk Score)</label>
+              <input class="form-input" type="number" value="60" min="1" max="100">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Default Analysis Model</label>
+              <select class="form-select">
+                <option>Claude 3 Haiku (Recommended)</option>
+                <option>GPT-4o Mini</option>
+                <option>Llama 3 8B</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Auto-Alert Email</label>
+              <input class="form-input" type="email" placeholder="alerts@customs.gov.in">
+            </div>
+            <button class="btn btn-primary" style="width:100%;justify-content:center">Save Settings</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+const state = {
+  currentPage: 'overview',
+  apiKey: '',
+  model: 'anthropic/claude-3-haiku',
+  currentAnalysis: null,
+  chatHistory: []
+};
+
+// Sample data for demo
+const sampleShipments = {
+  high: {
+    id: 'SHP-2024-001',
+    riskScore: 78,
+    riskLevel: 'high',
+    summary: 'This commercial invoice from Shenzhen Electronics Ltd (China) to Bharat Imports Pvt Ltd (India) declares 500 units of "Industrial Machinery Parts" with a total value of USD 24,500. The shipment uses HS code 8471.30 which corresponds to portable computers — a significant mismatch. The declared unit price of $49/unit is 72% below market rate. Seller TIN number format is invalid for China. Three critical anomalies detected requiring immediate investigation.',
+    fields: [
+      { key: 'Shipper', val: 'Shenzhen Electronics Ltd', status: 'warn' },
+      { key: 'Consignee', val: 'Bharat Imports Pvt Ltd', status: 'ok' },
+      { key: 'Invoice No.', val: 'INV-2024-SE-4471', status: 'ok' },
+      { key: 'Declared Value', val: 'USD 24,500', status: 'warn' },
+      { key: 'HS Code', val: '8471.30 ⚠️', status: 'err' },
+      { key: 'Description', val: 'Industrial Machinery Parts', status: 'warn' },
+      { key: 'Quantity', val: '500 Units', status: 'ok' },
+      { key: 'Unit Price', val: '$49/unit (72% below market)', status: 'err' },
+      { key: 'Origin', val: 'Shenzhen, China', status: 'ok' },
+      { key: 'Seller TIN', val: 'CN-471-XXXXX ⚠️ Invalid', status: 'err' },
+    ],
+    anomalies: [
+      { level: 'high', icon: '🚨', title: 'HS Code Mismatch', desc: 'Declared HS 8471.30 (Portable Computers) does not match description "Industrial Machinery Parts". Potential duty evasion of ~$4,200.', fix: 'Correct code should be 8479.89 for industrial machinery' },
+      { level: 'high', icon: '🔴', title: 'Undervaluation Detected', desc: 'Unit price of $49 is 72% below the WTO transaction value benchmark of $175/unit for this product category.', fix: 'Request market valuation certificate from shipper' },
+      { level: 'medium', icon: '⚠️', title: 'Invalid Seller TIN', desc: 'Chinese Tax Identification Number format "CN-471-XXXXX" is not valid. Standard format is 18-digit alphanumeric.', fix: 'Obtain valid USCI/TIN from shipper' },
+    ],
+    ocrText: `COMMERCIAL INVOICE
+Invoice No: INV-2024-SE-4471
+Date: 15-Nov-2024
+
+SHIPPER: Shenzhen Electronics Ltd
+         Building 7, Longhua District
+         Shenzhen, Guangdong 518000
+         TIN: CN-471-XXXXX
+
+CONSIGNEE: Bharat Imports Pvt Ltd
+           42, SEEPZ, Andheri East
+           Mumbai, Maharashtra 400096
+
+DESCRIPTION: Industrial Machinery Parts
+HS CODE: 8471.30
+QUANTITY: 500 Units
+UNIT PRICE: USD 49.00
+TOTAL VALUE: USD 24,500.00
+
+TERMS: FOB Shenzhen
+CURRENCY: USD`
+  },
+  medium: {
+    id: 'SHP-2024-002',
+    riskScore: 35,
+    riskLevel: 'medium',
+    summary: 'Bill of Lading from American Chemical Exports (USA) to Gulf Trading LLC (UAE) for 200 drums of industrial solvents, total declared value $8,200. The shipment is largely compliant but is missing the Certificate of Origin required for the US-UAE Free Trade Agreement benefits. A slight weight discrepancy of 2.3% was detected between the packing list and the B/L. No major fraud indicators present.',
+    fields: [
+      { key: 'Shipper', val: 'American Chemical Exports', status: 'ok' },
+      { key: 'Consignee', val: 'Gulf Trading LLC', status: 'ok' },
+      { key: 'B/L Number', val: 'MAEU-2024-UE-8821', status: 'ok' },
+      { key: 'Declared Value', val: 'USD 8,200', status: 'ok' },
+      { key: 'HS Code', val: '2901.10 ✓', status: 'ok' },
+      { key: 'Description', val: 'Industrial Solvents', status: 'ok' },
+      { key: 'Quantity', val: '200 Drums', status: 'ok' },
+      { key: 'Net Weight', val: '4,820 kg (⚠ discrepancy)', status: 'warn' },
+      { key: 'COO Cert', val: 'Missing ⚠️', status: 'warn' },
+      { key: 'MSDS Sheet', val: 'Present ✓', status: 'ok' },
+    ],
+    anomalies: [
+      { level: 'medium', icon: '⚠️', title: 'Certificate of Origin Missing', desc: 'COO required to claim 0% duty under US-UAE FTA. Without it, 5% duty applies (estimated $410 additional cost).', fix: 'Request Form A or GSP certificate from US exporter' },
+      { level: 'low', icon: 'ℹ️', title: 'Weight Discrepancy (2.3%)', desc: 'Packing list shows 4,932 kg but B/L declares 4,820 kg. Difference of 112 kg within acceptable tolerance but flagged for record.', fix: 'Request weigh-bridge receipt from exporter' },
+    ],
+    ocrText: `BILL OF LADING
+B/L No: MAEU-2024-UE-8821
+Date: 18-Nov-2024
+
+SHIPPER: American Chemical Exports Inc.
+         1200 Harbor Drive, Houston TX 77001
+         EIN: 74-XXXXXXX
+
+CONSIGNEE: Gulf Trading LLC
+           Plot 45, Jebel Ali Free Zone
+           Dubai, UAE
+
+CARGO: Industrial Solvents (Acyclic Hydrocarbons)
+HS CODE: 2901.10
+QUANTITY: 200 Drums (200L each)
+NET WEIGHT: 4,820 kg
+GROSS WEIGHT: 5,200 kg
+VALUE: USD 8,200.00
+
+VESSEL: MSC AURORA
+PORT OF LOADING: Houston, TX
+PORT OF DISCHARGE: Jebel Ali, Dubai`
+  },
+  low: {
+    id: 'SHP-2024-003',
+    riskScore: 12,
+    riskLevel: 'low',
+    summary: 'Packing list from Mueller Precision GmbH (Germany) to Tata Engineering Ltd (India) for 15 boxes of precision measurement instruments, total value €1,400. All documents are complete and consistent. HS code 9031.80 is correct for the declared goods. Values align with market benchmarks. No anomalies detected. Shipment recommended for fast-track clearance.',
+    fields: [
+      { key: 'Shipper', val: 'Mueller Precision GmbH', status: 'ok' },
+      { key: 'Consignee', val: 'Tata Engineering Ltd', status: 'ok' },
+      { key: 'Invoice No.', val: 'MPG-2024-1142', status: 'ok' },
+      { key: 'Declared Value', val: 'EUR 1,400', status: 'ok' },
+      { key: 'HS Code', val: '9031.80 ✓', status: 'ok' },
+      { key: 'Description', val: 'Precision Measurement Instruments', status: 'ok' },
+      { key: 'Quantity', val: '15 Boxes', status: 'ok' },
+      { key: 'Unit Price', val: '€93.3/unit (Market: €90-110)', status: 'ok' },
+      { key: 'COO', val: 'EUR.1 Form Present ✓', status: 'ok' },
+      { key: 'All Documents', val: 'Complete ✓', status: 'ok' },
+    ],
+    anomalies: [
+      { level: 'low', icon: 'ℹ️', title: 'Minor: Packaging Mark Inconsistency', desc: 'Box #12 has a different lot number stamp vs packing list. Likely admin error, not fraudulent.', fix: 'Request corrected packing list from shipper (optional)' },
+    ],
+    ocrText: `PACKING LIST
+Reference: MPG-2024-1142
+Date: 20-Nov-2024
+
+EXPORTER: Mueller Precision GmbH
+          Industriestrasse 44
+          71272 Renningen, Germany
+          VAT: DE-XXXXXXXXX
+
+IMPORTER: Tata Engineering Ltd
+          Bombay House, 24 Homi Mody St
+          Mumbai 400001, India
+
+GOODS: Precision Measurement Instruments
+HS CODE: 9031.80
+BOXES: 15
+PIECES PER BOX: 1
+TOTAL PIECES: 15
+NET WEIGHT: 45 kg
+GROSS WEIGHT: 62 kg
+DECLARED VALUE: EUR 1,400.00
+
+ALL DOCUMENTS COMPLETE.
+FAST-TRACK CLEARANCE RECOMMENDED.`
+  }
+};
+
+// ─── Navigation ───────────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.textContent.toLowerCase().includes(name.replace(/([A-Z])/g, ' $1').toLowerCase().trim().split(' ')[0])) {
+      n.classList.add('active');
+    }
+  });
+  const titles = {
+    overview: 'Overview', upload: 'Upload & Scan', analysis: 'AI Analysis',
+    alerts: 'Real-Time Alerts', chat: 'AI Assistant', compliance: 'Compliance Check',
+    carbon: 'Carbon Tracker', predict: 'Delay Predictor', settings: 'Settings'
+  };
+  document.getElementById('pageTitle').textContent = titles[name] || name;
+  state.currentPage = name;
+}
+
+// ─── File handling ────────────────────────────────────────────────────────────
+function handleDrag(e) { e.preventDefault(); document.getElementById('uploadZone').classList.add('drag'); }
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag');
+  if (e.dataTransfer.files.length) processFile(e.dataTransfer.files[0]);
+}
+function handleFileSelect(e) { if (e.target.files.length) processFile(e.target.files[0]); }
+
+function processFile(file) {
+  showToast(`📄 ${file.name} received. Starting analysis...`, 'info');
+  simulatePipeline();
+}
+
+function simulatePipeline() {
+  const pipes = ['pipe1','pipe2','pipe3','pipe4','pipe5'];
+  const statuses = ['Uploading...','Extracting text via OCR...','Running AI analysis...','Computing risk score...','Generating report...'];
+  let step = 1;
+  const bar = document.getElementById('uploadProgress');
+  const fill = document.getElementById('uploadFill');
+  const proc = document.getElementById('processingOverlay');
+  bar.style.display = 'block';
+  proc.classList.add('show');
+  document.getElementById('procStatus').textContent = statuses[0];
+  const next = () => {
+    if (step >= pipes.length) {
+      proc.classList.remove('show');
+      bar.style.display = 'none';
+      showToast('✅ Analysis complete! Risk score computed.', 'success');
+      setTimeout(() => { runDemoAnalysis(); showPage('analysis'); }, 500);
+      return;
+    }
+    document.getElementById(pipes[step]).classList.add('active');
+    document.getElementById('procStatus').textContent = statuses[step];
+    fill.style.width = ((step+1)/pipes.length*100) + '%';
+    step++;
+    setTimeout(next, 900);
+  };
+  setTimeout(next, 700);
+}
+
+// ─── Analysis ─────────────────────────────────────────────────────────────────
+function runDemoAnalysis(level) {
+  const levels = ['high','medium','low'];
+  const chosen = level || levels[Math.floor(Math.random() * levels.length)];
+  const data = sampleShipments[chosen];
+  state.currentAnalysis = data;
+  renderAnalysis(data);
+  showPage('analysis');
+}
+
+function renderAnalysis(data) {
+  document.getElementById('noAnalysis').style.display = 'none';
+  document.getElementById('analysisResult').style.display = 'block';
+  // Summary
+  document.getElementById('summaryText').textContent = data.summary;
+  document.getElementById('summaryRiskBadge').innerHTML =
+    `<span class="risk ${data.riskLevel}"><span class="risk-dot"></span>${data.riskLevel.toUpperCase()} RISK</span>`;
+  // Meter
+  const score = data.riskScore;
+  const circumference = 314;
+  const offset = circumference - (score / 100) * circumference;
+  const meterFill = document.getElementById('meterFill');
+  const color = score >= 70 ? 'var(--red)' : score >= 40 ? 'var(--amber)' : 'var(--green)';
+  meterFill.style.stroke = color;
+  setTimeout(() => { meterFill.style.strokeDashoffset = offset; }, 100);
+  document.getElementById('meterVal').textContent = score;
+  document.getElementById('meterVal').style.color = color;
+  const labels = { high: '⚠ HIGH RISK', medium: '◎ MEDIUM', low: '✓ LOW RISK' };
+  document.getElementById('meterStatus').textContent = labels[data.riskLevel];
+  document.getElementById('meterStatus').style.color = color;
+  // Fields
+  const fl = document.getElementById('fieldList');
+  fl.innerHTML = data.fields.map(f =>
+    `<div class="field-item">
+      <span class="field-key">${f.key}</span>
+      <span class="field-val ${f.status}">${f.val}</span>
+    </div>`
+  ).join('');
+  // Anomalies
+  document.getElementById('anomalyCount').textContent = `${data.anomalies.length} found`;
+  document.getElementById('anomalyList').innerHTML = data.anomalies.map(a =>
+    `<div class="anomaly-item ${a.level}">
+      <div class="anomaly-icon">${a.icon}</div>
+      <div class="anomaly-body">
+        <div class="anomaly-title">${a.title}</div>
+        <div class="anomaly-desc">${a.desc}</div>
+        <div class="anomaly-fix">💡 ${a.fix}</div>
+      </div>
+    </div>`
+  ).join('');
+  // OCR
+  document.getElementById('ocrText').innerHTML = data.ocrText
+    .replace(/USD \d[\d,.]*/g, s => `<span class="hl-val">${s}</span>`)
+    .replace(/HS CODE:.+/g, s => `<span class="hl-warn">${s}</span>`)
+    .replace(/⚠/g, s => `<span class="hl-err">${s}</span>`);
+}
+
+function loadDemo(id) {
+  const map = { 'SHP-2024-001': 'high', 'SHP-2024-002': 'medium', 'SHP-2024-003': 'low' };
+  runDemoAnalysis(map[id]);
+  showPage('analysis');
+}
+
+// ─── Chat ─────────────────────────────────────────────────────────────────────
+const chatResponses = {
+  'is this shipment risky': () => {
+    const d = state.currentAnalysis;
+    if (!d) return 'No document currently loaded. Please upload or select a shipment first.';
+    const labels = { high: '🚨 YES — HIGH RISK', medium: '⚠️ MODERATE RISK', low: '✅ LOW RISK' };
+    return `${labels[d.riskLevel]}\n\nShipment ${d.id} has a risk score of **${d.riskScore}/100**.\n\n${d.anomalies.length} anomaly(ies) detected:\n${d.anomalies.map(a => `• ${a.title}`).join('\n')}\n\n${d.riskLevel === 'high' ? '**Recommendation:** Flag for physical inspection immediately.' : d.riskLevel === 'medium' ? '**Recommendation:** Request missing documents before clearance.' : '**Recommendation:** Approve for fast-track clearance.'}`;
+  },
+  'summarize': () => state.currentAnalysis ? state.currentAnalysis.summary : 'No document loaded. Please upload a document first.',
+  'anomaly': () => {
+    const d = state.currentAnalysis;
+    if (!d) return 'No document loaded.';
+    return `Found **${d.anomalies.length} anomalies** in ${d.id}:\n\n${d.anomalies.map((a,i) => `${i+1}. **${a.title}** (${a.level.toUpperCase()})\n   ${a.desc}\n   💡 Fix: ${a.fix}`).join('\n\n')}`;
+  },
+  'hs code': () => 'HS Code 8471.30 is classified as **Portable Digital ADP Machines (Laptops)**.\n\nFor the declared goods "Industrial Machinery Parts", the correct code is **8479.89** — Machines with individual function, not specified elsewhere.\n\n⚠️ Using incorrect HS codes can result in:\n• Duty evasion charges\n• Shipment seizure\n• Criminal prosecution under Customs Act 1962',
+  'carbon': () => 'Based on the route CN→IN (≈7,400 km ocean freight):\n\n🌍 **Estimated CO₂: 2.84 tonnes**\n\n• Ocean freight: 2.13t CO₂\n• Last-mile trucking: 0.51t CO₂\n• Port handling: 0.20t CO₂\n\n💡 **Green alternative:** Rail freight (CN-IN via INSTC) would reduce emissions by ~68% (≈0.91t CO₂).',
+  'fix': () => {
+    const d = state.currentAnalysis;
+    if (!d) return 'No document loaded.';
+    return `**Auto-Suggestions to resolve issues in ${d.id}:**\n\n${d.anomalies.map((a,i) => `${i+1}. ${a.title}\n   → ${a.fix}`).join('\n\n')}\n\nWould you like me to generate a compliance checklist or draft a correction letter to the shipper?`;
+  },
+  'default': (q) => `I've analyzed your query: "${q}"\n\nBased on the current shipment data${state.currentAnalysis ? ` (${state.currentAnalysis.id})` : ''}, I can help you with:\n• Risk assessment and anomaly detection\n• HS code verification\n• Compliance requirements by country\n• Carbon footprint estimation\n• Document completeness checks\n\nPlease ask a more specific question about this shipment.`
+};
+
+function getAIResponse(query) {
+  const q = query.toLowerCase();
+  if (q.includes('risk') || q.includes('risky') || q.includes('safe') || q.includes('danger')) return chatResponses['is this shipment risky']();
+  if (q.includes('summar') || q.includes('invoice') || q.includes('what is')) return chatResponses['summarize']();
+  if (q.includes('anomal') || q.includes('detect') || q.includes('flag') || q.includes('issue') || q.includes('problem')) return chatResponses['anomaly']();
+  if (q.includes('hs') || q.includes('code') || q.includes('tariff') || q.includes('compli')) return chatResponses['hs code']();
+  if (q.includes('carbon') || q.includes('co2') || q.includes('emission') || q.includes('green')) return chatResponses['carbon']();
+  if (q.includes('fix') || q.includes('suggest') || q.includes('how') || q.includes('resolv') || q.includes('correct')) return chatResponses['fix']();
+  return chatResponses['default'](query);
+}
+
+function sendQuickPrompt(el) { document.getElementById('chatInput').value = el.textContent; sendChat(); }
+
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  input.style.height = 'auto';
+  addMessage(msg, 'user');
+  const typing = addTyping();
+  setTimeout(() => {
+    typing.remove();
+    const response = getAIResponse(msg);
+    addMessage(response, 'ai');
+  }, 800 + Math.random() * 600);
+}
+
+function addMessage(text, role) {
+  const container = document.getElementById('chatMessages');
+  const time = new Date().toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+  div.innerHTML = `
+    <div class="msg-avatar">${role === 'ai' ? '🤖' : '👤'}</div>
+    <div>
+      <div class="msg-bubble">${formatted}</div>
+      <div class="msg-time">${time}</div>
+    </div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function addTyping() {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.innerHTML = `<div class="msg-avatar">🤖</div><div><div class="msg-bubble"><div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+// ─── Alerts ───────────────────────────────────────────────────────────────────
+function dismissAlert(id) {
+  const el = document.getElementById(id);
+  if (el) { el.style.opacity = '0'; el.style.transform = 'translateX(20px)'; el.style.transition = '0.3s'; setTimeout(() => el.remove(), 300); }
+  showToast('Alert dismissed', 'info');
+}
+function dismissAllAlerts() {
+  document.querySelectorAll('.alert-item').forEach((el, i) => {
+    setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(20px)'; el.style.transition = '0.3s'; setTimeout(() => el.remove(), 300); }, i * 100);
+  });
+  showToast('All alerts dismissed', 'success');
+}
+
+// ─── Compliance ───────────────────────────────────────────────────────────────
+function lookupHS() {
+  const val = document.getElementById('hsInput').value;
+  if (!val) { showToast('Enter an HS code first', 'error'); return; }
+  document.getElementById('hsResult').style.display = 'block';
+  showToast(`HS code ${val} lookup complete`, 'success');
+}
+
+// ─── Carbon ───────────────────────────────────────────────────────────────────
+function calcCarbon() {
+  const w = parseFloat(document.getElementById('weightInput').value) || 5000;
+  const mode = document.getElementById('modeInput').value;
+  const d = parseFloat(document.getElementById('distInput').value) || 7500;
+  const factors = { 'Ocean Freight': 0.016, 'Air Freight': 0.602, 'Rail': 0.028, 'Road': 0.096 };
+  const ef = factors[mode] || 0.016;
+  const co2 = ((w * d * ef) / 1000000).toFixed(2);
+  const result = document.getElementById('carbonResult');
+  result.style.display = 'block';
+  result.innerHTML = `<div class="carbon-display"><div class="carbon-icon">🌍</div><div><div class="carbon-num">${co2}</div><div class="carbon-unit">tonnes CO₂ for ${mode}</div></div></div>`;
+  showToast(`CO₂ calculated: ${co2} tonnes`, 'success');
+}
+
+// ─── Utilities ────────────────────────────────────────────────────────────────
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = '0.3s'; setTimeout(() => toast.remove(), 300); }, 3000);
+}
+
+function exportReport() {
+  showToast('📊 Generating PDF report...', 'info');
+  setTimeout(() => showToast('✅ Report ready: CustomsAI_Report_' + new Date().toISOString().slice(0,10) + '.pdf', 'success'), 1500);
+}
+
+function flagShipment() {
+  showToast('🚩 Shipment flagged for physical inspection!', 'error');
+}
+
+function testAPI() {
+  const key = document.getElementById('apiKeyInput').value;
+  if (!key) { showToast('Enter an API key first', 'error'); return; }
+  showToast('Testing connection...', 'info');
+  setTimeout(() => showToast('✅ API connection successful!', 'success'), 1200);
+}
+
+function saveConfig() {
+  state.apiKey = document.getElementById('apiKeyInput').value;
+  state.model = document.getElementById('modelSelect').value;
+  showToast('✅ Configuration saved!', 'success');
+}
+
+// ─── Real-time alert simulation ───────────────────────────────────────────────
+setInterval(() => {
+  if (Math.random() < 0.15 && state.currentPage === 'alerts') {
+    showToast('🔔 New anomaly detected in incoming scan', 'error');
+  }
+}, 15000);
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+setTimeout(() => showToast('🛃 CustomsAI System Online — DP World Hackathon Demo', 'success'), 800);
+</script>
+</body>
+</html>
